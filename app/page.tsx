@@ -1,5 +1,13 @@
-import { redirect } from 'next/navigation';
+'use client';
+
+import { useEffect } from 'react';
+
+import { readStoredToken } from './components/session';
 
 export default function RootPage() {
-  redirect('/login');
+  useEffect(() => {
+    window.location.replace(readStoredToken() ? '/dashboard' : '/login');
+  }, []);
+
+  return null;
 }

@@ -4,18 +4,24 @@ import { useEffect, useState } from 'react';
 
 import AppShell from '../components/app-shell';
 import AuthRequired from '../components/auth-required';
-import { formatTHBCurrency } from '../components/currency';
+import BarList from '../components/bar-list';
+import TrendChart from '../components/trend-chart';
 import { clearStoredSessionAndRedirectToLogin, readStoredToken, readStoredUser, SessionUser } from '../components/session';
+
+type CategoryTotal = { category: string; type: 'income' | 'expense'; amount: number };
+type MonthlyPoint = { month: string; income: number; expense: number };
 
 type SummaryResponse = {
   total_income: number;
   total_expense: number;
   net_cashflow: number;
   transaction_count: number;
-  category_totals: Array<{ category: string; type: string; amount: number }>;
-  monthly_trend: Array<{ month: string; income: number; expense: number }>;
+  category_totals: CategoryTotal[];
+  monthly_trend: MonthlyPoint[];
   error?: string;
 };
+
+const channelColors = ['var(--chan-1)', 'var(--chan-2)', 'var(--chan-3)', 'var(--accent)'];
 
 export default function ReportsPage() {
   const [token, setToken] = useState<string | null>(null);
@@ -25,9 +31,8 @@ export default function ReportsPage() {
 
   useEffect(() => {
     const nextToken = readStoredToken();
-    const nextUser = readStoredUser();
+    setUser(readStoredUser());
     setToken(nextToken);
-    setUser(nextUser);
     if (!nextToken) {
       setToken('');
       setMessage('ยังไม่พบ session login ในเบราว์เซอร์นี้');
@@ -60,85 +65,48 @@ export default function ReportsPage() {
     clearStoredSessionAndRedirectToLogin('/reports');
   }
 
-  if (token === null) {
-    return null;
-  }
+  if (token === null) return null;
+  if (!token) return <AuthRequired />;
 
-  if (!token) {
-    return <AuthRequired />;
-  }
+  const trendData = (summary?.monthly_trend ?? []).map((point) => ({ label: point.month, income: point.income, expense: point.expense }));
+  const expenseCategories = (summary?.category_totals ?? [])
+    .filter((item) => item.type === 'expense')
+    .sort((a, b) => b.amount - a.amount)
+    .map((item) => ({ label: item.category, value: item.amount }));
+  const incomeCategories = (summary?.category_totals ?? [])
+    .filter((item) => item.type === 'income')
+    .sort((a, b) => b.amount - a.amount)
+    .slice(0, 4)
+    .map((item, index) => ({ label: item.category, value: item.amount, color: channelColors[index % channelColors.length] }));
 
   return (
-    <AppShell title="รายงาน" subtitle="สรุปยอดรวม, สัดส่วนหมวดหมู่, และแนวโน้มรายเดือน" user={user} onLogout={handleLogout}>
+    <AppShell title="รายงาน" subtitle="แนวโน้มรายเดือน สัดส่วนหมวดหมู่ และช่องทางรายรับ" user={user} onLogout={handleLogout}>
       {message ? <div className="alert alert-info">{message}</div> : null}
 
-      <section className="row g-3 mb-4">
-        <div className="col-12 col-md-6 col-xl-3">
-          <div className="card shadow-sm h-100"><div className="card-body"><p className="small text-body-tertiary text-uppercase mb-2">รายรับ</p><h3 className="h4 mb-0">{formatTHBCurrency(summary?.total_income ?? 0)}</h3></div></div>
+      <section className="grid cols-12">
+        <div className="card" style={{ gridColumn: 'span 8' }}>
+          <div className="card-head">
+            <div>
+              <h3>แนวโน้มรายเดือน</h3>
+              <p>เปรียบเทียบรายรับ–รายจ่าย</p>
+            </div>
+            <div className="legend">
+              <span className="lg"><span className="sw" style={{ background: 'var(--income)' }} />รายรับ</span>
+              <span className="lg"><span className="sw" style={{ background: 'var(--expense)' }} />รายจ่าย</span>
+            </div>
+          </div>
+          <TrendChart data={trendData} height={260} />
         </div>
-        <div className="col-12 col-md-6 col-xl-3">
-          <div className="card shadow-sm h-100"><div className="card-body"><p className="small text-body-tertiary text-uppercase mb-2">รายจ่าย</p><h3 className="h4 mb-0">{formatTHBCurrency(summary?.total_expense ?? 0)}</h3></div></div>
-        </div>
-        <div className="col-12 col-md-6 col-xl-3">
-          <div className="card shadow-sm h-100"><div className="card-body"><p className="small text-body-tertiary text-uppercase mb-2">สุทธิ</p><h3 className="h4 mb-0">{formatTHBCurrency(summary?.net_cashflow ?? 0)}</h3></div></div>
-        </div>
-        <div className="col-12 col-md-6 col-xl-3">
-          <div className="card shadow-sm h-100"><div className="card-body"><p className="small text-body-tertiary text-uppercase mb-2">จำนวนรายการ</p><h3 className="h4 mb-0">{summary?.transaction_count ?? 0}</h3></div></div>
+
+        <div className="card" style={{ gridColumn: 'span 4' }}>
+          <div className="card-head"><div><h3>ช่องทางรายรับ</h3><p>สูงสุด 4 หมวด</p></div></div>
+          <BarList items={incomeCategories} />
         </div>
       </section>
 
-      <div className="row g-4">
-        <div className="col-12 col-xl-6">
-          <div className="card shadow-sm h-100">
-            <div className="card-body">
-              <h3 className="h5 mb-3">ยอดรวมตามหมวดหมู่</h3>
-              {!summary?.category_totals?.length ? (
-                <p className="text-body-secondary mb-0">ยังไม่มีข้อมูลหมวดหมู่</p>
-              ) : (
-                <div className="table-responsive">
-                  <table className="table align-middle">
-                    <thead><tr><th>หมวดหมู่</th><th>ประเภท</th><th className="text-end">จำนวนเงิน</th></tr></thead>
-                    <tbody>
-                      {summary.category_totals.map((item) => (
-                        <tr key={`${item.type}-${item.category}`}>
-                          <td>{item.category}</td>
-                          <td>{item.type === 'income' ? 'รายรับ' : 'รายจ่าย'}</td>
-                          <td className="text-end">{formatTHBCurrency(item.amount)}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              )}
-            </div>
-          </div>
-        </div>
-
-        <div className="col-12 col-xl-6">
-          <div className="card shadow-sm h-100">
-            <div className="card-body">
-              <h3 className="h5 mb-3">แนวโน้มรายเดือน</h3>
-              {!summary?.monthly_trend?.length ? (
-                <p className="text-body-secondary mb-0">ยังไม่มีข้อมูลรายเดือน</p>
-              ) : (
-                <div className="table-responsive">
-                  <table className="table align-middle">
-                    <thead><tr><th>เดือน</th><th className="text-end">รายรับ</th><th className="text-end">รายจ่าย</th></tr></thead>
-                    <tbody>
-                      {summary.monthly_trend.map((item) => (
-                        <tr key={item.month}>
-                          <td>{item.month}</td>
-                          <td className="text-end">{formatTHBCurrency(item.income)}</td>
-                          <td className="text-end">{formatTHBCurrency(item.expense)}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              )}
-            </div>
-          </div>
-        </div>
+      <div className="card">
+        <div className="card-head"><div><h3>รายจ่ายตามหมวดหมู่</h3><p>เรียงจากมากไปน้อย</p></div></div>
+        <BarList items={expenseCategories} />
       </div>
     </AppShell>
   );

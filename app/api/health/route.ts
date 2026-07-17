@@ -4,12 +4,8 @@ const backendUrl = `${process.env.SHOP_FINANCE_BACKEND_URL ?? 'http://127.0.0.1:
 
 export async function GET() {
   try {
-    const response = await fetch(backendUrl, {
-      cache: 'no-store',
-    });
-
+    const response = await fetch(backendUrl, { cache: 'no-store' });
     const text = await response.text();
-
     return new NextResponse(text, {
       status: response.status,
       headers: {
@@ -19,13 +15,9 @@ export async function GET() {
     });
   } catch (error) {
     const message = error instanceof Error ? error.message : 'Unknown backend error';
-
     return new NextResponse(`Backend unavailable: ${message}`, {
       status: 502,
-      headers: {
-        'Content-Type': 'text/plain; charset=utf-8',
-        'Cache-Control': 'no-store',
-      },
+      headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' },
     });
   }
 }

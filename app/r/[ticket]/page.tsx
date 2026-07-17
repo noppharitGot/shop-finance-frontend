@@ -148,24 +148,33 @@ export default function LineTicketExchangePage() {
   }, [nextPath, router, ticket]);
 
   return (
-    <main className="min-vh-100 d-flex align-items-center justify-content-center px-3 py-5 bg-body-tertiary">
-      <section className="card border-0 shadow-lg" style={{ maxWidth: 520, width: '100%' }}>
-        <div className="card-body p-4 p-md-5 text-center">
-          <div className="mx-auto mb-4 d-flex align-items-center justify-content-center rounded-circle bg-primary-subtle text-primary" style={{ width: 72, height: 72 }}>
-            <span style={{ fontSize: 30, lineHeight: 1 }}>LINE</span>
-          </div>
-          <h1 className="h4 fw-bold mb-2">{message}</h1>
-          <p className="text-secondary mb-4">{details}</p>
-          <div className="d-flex justify-content-center mb-3">
-            <div className={`spinner-border ${failed ? 'text-danger' : 'text-primary'}`} role="status" aria-label="loading">
-              <span className="visually-hidden">Loading</span>
-            </div>
-          </div>
-          <div className="small text-secondary">
-            ถ้าค้างนานเกินไป ให้เปิดอีกครั้งจาก LINE หรือกดไปหน้า login แทน
-          </div>
+    <div className="auth-page">
+      <div className="auth-card" style={{ textAlign: 'center' }}>
+        <div
+          className="brand-mark"
+          style={{ margin: '0 auto 20px', background: failed ? 'var(--critical-soft)' : 'linear-gradient(155deg, #35c9ba, #0e7c74)', color: failed ? 'var(--critical)' : undefined }}
+        >
+          LINE
         </div>
-      </section>
-    </main>
+        <h1 className="auth-title">{message}</h1>
+        <p className="auth-sub">{details}</p>
+        {!failed ? (
+          <div
+            aria-label="loading"
+            style={{
+              margin: '0 auto 12px',
+              width: 28,
+              height: 28,
+              borderRadius: '50%',
+              border: '3px solid var(--border)',
+              borderTopColor: 'var(--accent)',
+              animation: 'spin 0.8s linear infinite',
+            }}
+          />
+        ) : null}
+        <p className="note">ถ้าค้างนานเกินไป ให้เปิดอีกครั้งจาก LINE หรือกดไปหน้า login แทน</p>
+      </div>
+      <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
+    </div>
   );
 }

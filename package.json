@@ -1,13 +1,13 @@
 {
-  "name": "shop-finance-web",
+  "name": "shop-finance-admin",
   "version": "1.0.0",
+  "private": true,
   "scripts": {
     "dev": "next dev -H 0.0.0.0 -p 3000",
     "build": "next build",
     "start": "next start -H 0.0.0.0 -p 3000"
   },
   "dependencies": {
-    "bootstrap": "^5.3.8",
     "next": "^16.2.9",
     "react": "^19.2.7",
     "react-dom": "^19.2.7"

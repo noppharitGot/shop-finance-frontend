@@ -1,8 +1,8 @@
 import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
 
-const tokenCookieKey = 'shop-finance-token';
-const protectedPrefixes = ['/dashboard', '/transactions', '/reports', '/receipts'];
+const tokenCookieKey = 'shop-finance-admin-token';
+const protectedPrefixes = ['/dashboard', '/transactions', '/reports', '/receipts', '/team', '/settings'];
 
 export function middleware(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
@@ -27,5 +27,5 @@ export function middleware(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ['/dashboard/:path*', '/transactions/:path*', '/reports/:path*', '/receipts/:path*'],
+  matcher: ['/dashboard/:path*', '/transactions/:path*', '/reports/:path*', '/receipts/:path*', '/team/:path*', '/settings/:path*'],
 };

@@ -2,9 +2,41 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { ReactNode } from 'react';
+import { ReactElement, ReactNode } from 'react';
 
+import { IconGear, IconLogout, IconList, IconOverview, IconReceipt, IconReports, IconUsers } from './icons';
 import type { SessionUser } from './session';
+
+type NavItem = {
+  href: string;
+  label: string;
+  icon: (props: { size?: number }) => ReactElement;
+};
+
+const navGroups: Array<{ label: string; items: NavItem[] }> = [
+  {
+    label: 'งานหลัก',
+    items: [
+      { href: '/dashboard', label: 'ภาพรวม', icon: IconOverview },
+      { href: '/transactions', label: 'รายการบัญชี', icon: IconList },
+      { href: '/reports', label: 'รายงาน', icon: IconReports },
+      { href: '/receipts', label: 'ใบเสร็จ', icon: IconReceipt },
+    ],
+  },
+  {
+    label: 'ทีมและระบบ',
+    items: [
+      { href: '/team', label: 'ผู้ใช้งาน', icon: IconUsers },
+      { href: '/settings', label: 'ตั้งค่า', icon: IconGear },
+    ],
+  },
+];
+
+function initials(name: string) {
+  const trimmed = name.trim();
+  if (!trimmed) return '?';
+  return trimmed.slice(0, 2).toUpperCase();
+}
 
 type AppShellProps = {
   title: string;
@@ -14,67 +46,67 @@ type AppShellProps = {
   children: ReactNode;
 };
 
-const navItems = [
-  { href: '/dashboard', label: 'ภาพรวม' },
-  { href: '/transactions', label: 'รายการบัญชี' },
-  { href: '/reports', label: 'รายงาน' },
-  { href: '/receipts', label: 'ใบเสร็จ' },
-  { href: '/settings', label: 'ตั้งค่า LINE' },
-];
-
 export default function AppShell({ title, subtitle, user, onLogout, children }: AppShellProps) {
   const pathname = usePathname();
 
   return (
-    <div className="container-fluid">
-      <div className="row min-vh-100">
-        <aside className="col-12 col-lg-3 col-xl-2 bg-dark text-white p-0 border-end border-dark-subtle">
-          <div className="d-flex flex-column h-100 p-3 p-xl-4">
-            <div className="mb-4">
-              <p className="text-uppercase small text-white-50 mb-2">Shop Finance Manager</p>
-              <h1 className="h4 mb-1">ศูนย์ควบคุม</h1>
-              <p className="small text-white-50 mb-0">แยกงานเป็นหน้า ใช้ง่ายกว่าเดิม</p>
-            </div>
+    <div className="app">
+      <aside className="sidebar">
+        <div className="brand">
+          <div className="brand-mark">ร</div>
+          <div className="brand-text">
+            <div className="name">ระบบจัดการร้าน</div>
+            <div className="sub">Finance Admin</div>
+          </div>
+        </div>
 
-            <nav className="nav nav-pills flex-column gap-2 mb-4">
-              {navItems.map((item) => {
-                const active = pathname === item.href;
+        <nav className="nav">
+          {navGroups.map((group) => (
+            <div key={group.label}>
+              <div className="nav-group-label">{group.label}</div>
+              {group.items.map((item) => {
+                const active = pathname === item.href || pathname?.startsWith(`${item.href}/`);
+                const Icon = item.icon;
                 return (
-                  <Link
-                    key={item.href}
-                    href={item.href}
-                    className={`nav-link d-flex align-items-center rounded-3 px-3 py-2 ${active ? 'active' : 'text-white'}`}
-                  >
-                    {item.label}
+                  <Link key={item.href} href={item.href} className={`nav-item ${active ? 'active' : ''}`}>
+                    <Icon />
+                    <span>{item.label}</span>
                   </Link>
                 );
               })}
-            </nav>
+            </div>
+          ))}
+        </nav>
 
-            <div className="mt-auto rounded-4 border border-secondary-subtle bg-black bg-opacity-25 p-3">
-              <p className="small text-white-50 mb-1">ผู้ใช้งานปัจจุบัน</p>
-              <strong className="d-block mb-3">{user?.username || 'ไม่ทราบชื่อผู้ใช้'}</strong>
-              <button type="button" className="btn btn-outline-light btn-sm w-100" onClick={onLogout}>
-                ออกจากระบบ
-              </button>
+        <div className="sidebar-foot">
+          <div className="profile-card">
+            <div className="avatar">{initials(user?.username ?? '')}</div>
+            <div>
+              <div className="who">{user?.username || 'ไม่ทราบชื่อผู้ใช้'}</div>
+              <div className="role">เจ้าของร้าน</div>
             </div>
           </div>
-        </aside>
+          <button type="button" className="logout-btn" onClick={onLogout}>
+            <IconLogout />
+            ออกจากระบบ
+          </button>
+        </div>
+      </aside>
 
-        <main className="col-12 col-lg-9 col-xl-10 px-3 px-md-4 py-4">
-          <header className="mb-4 rounded-4 border bg-white p-4 shadow-sm">
-            <p className="text-uppercase small text-body-tertiary mb-2">พื้นที่ทำงาน</p>
-            <div className="d-flex flex-column gap-2 flex-xl-row align-items-xl-end justify-content-xl-between">
-              <div>
-                <h2 className="h3 mb-1">{title}</h2>
-                <p className="text-body-secondary mb-0">{subtitle}</p>
-              </div>
-              <div className="small text-body-tertiary">เลย์เอาต์เมนูด้านข้าง แยกตามหน้าใช้งาน</div>
+      <div className="main">
+        <div className="topbar">
+          <div className="titles">
+            <h1>{title}</h1>
+            <p>{subtitle}</p>
+          </div>
+          <div className="topbar-actions">
+            <div className="avatar" style={{ width: 34, height: 34 }}>
+              {initials(user?.username ?? '')}
             </div>
-          </header>
+          </div>
+        </div>
 
-          {children}
-        </main>
+        <div className="content">{children}</div>
       </div>
     </div>
   );
